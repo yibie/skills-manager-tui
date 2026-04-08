@@ -1,16 +1,9 @@
 #!/usr/bin/env node
-import { jsx as _jsx } from "react/jsx-runtime";
-import { render } from 'ink';
-import { App } from './app.js';
-// Enter alternate screen buffer (like vim/lazygit) — isolates from terminal history
-process.stdout.write('\x1B[?1049h');
-process.stdout.write('\x1B[2J\x1B[H'); // clear screen, move cursor to top
-const { unmount, waitUntilExit } = render(_jsx(App, {}), { patchConsole: false });
-async function cleanup() {
-    unmount();
-    // Restore original screen buffer
-    process.stdout.write('\x1B[?1049l');
+// Suppress blessed terminal capability warnings
+process.env.BLESSED_FORCE_MODES = 'true';
+// Blessed cannot currently compile some ghostty-specific terminfo capabilities
+// (for example Setulc). Normalize to xterm-256color before startup.
+if ((process.env.TERM || '').includes('ghostty')) {
+    process.env.TERM = 'xterm-256color';
 }
-process.on('SIGINT', () => { cleanup().then(() => process.exit(0)); });
-process.on('SIGTERM', () => { cleanup().then(() => process.exit(0)); });
-waitUntilExit().then(cleanup).catch(cleanup);
+import './app-blessed.js';
